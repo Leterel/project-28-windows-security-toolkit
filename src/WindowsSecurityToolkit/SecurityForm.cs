@@ -17,15 +17,20 @@ public sealed class SecurityForm : Form
         Multiline = true,
         ReadOnly = true,
         ScrollBars = ScrollBars.Both,
+        BackColor = Color.FromArgb(18, 22, 26),
+        ForeColor = Color.FromArgb(210, 230, 215),
+        WordWrap = false,
         Dock = DockStyle.Fill,
         Font = new Font("Consolas", 11)
     };
 
     private readonly FlowLayoutPanel menu = new()
     {
-        Dock = DockStyle.Top,
-        AutoSize = true,
-        WrapContents = true,
+        Dock = DockStyle.Fill,
+        AutoSize = false,
+        WrapContents = false,
+        FlowDirection = FlowDirection.TopDown,
+        AutoScroll = true,
         Padding = new Padding(12)
     };
 
@@ -48,8 +53,34 @@ public sealed class SecurityForm : Form
         WindowState = FormWindowState.Maximized;
         Font = new Font("Segoe UI", 11);
 
-        Controls.Add(output);
-        Controls.Add(menu);
+        var split = new SplitContainer
+        {
+            Dock = DockStyle.Fill,
+            Orientation = Orientation.Vertical,
+            SplitterWidth = 6
+        };
+
+        split.Panel1.Controls.Add(menu);
+        split.Panel2.Controls.Add(output);
+        Controls.Add(split);
+
+        menu.SizeChanged += (_, _) =>
+        {
+            int width = Math.Max(100,
+                menu.ClientSize.Width - menu.Padding.Horizontal
+                - SystemInformation.VerticalScrollBarWidth - 12);
+
+            foreach (Control control in menu.Controls)
+                control.Width = width;
+        };
+
+        Shown += (_, _) =>
+        {
+            split.Panel1MinSize = 280;
+            split.Panel2MinSize = 300;
+            split.SplitterDistance = Math.Min(360, split.Width - split.Panel2MinSize - split.SplitterWidth);
+        };
+
         statusBar.Items.Add(status);
         statusBar.Items.Add(elapsed);
         statusBar.Items.Add(progress);
@@ -74,9 +105,11 @@ public sealed class SecurityForm : Form
         Controls.Add(statusBar);
 
 
+        AddCategory("01 / SICHERHEIT");
         AddButton("Sicherheitsstatus", () => Run(
             "Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,BehaviorMonitorEnabled,IsTamperProtected,DefenderSignaturesOutOfDate,AntivirusSignatureLastUpdated,QuickScanEndTime,FullScanEndTime | Format-List; Get-NetFirewallProfile | Format-Table Name,Enabled"));
 
+        AddCategory("02 / DEFENDER");
         AddButton("Signaturen aktualisieren", () =>
             Run("Update-MpSignature", true));
 
@@ -92,6 +125,7 @@ public sealed class SecurityForm : Form
             Run("Start-MpWDOScan", true,
                 "Der Computer wird neu gestartet. Bitte vorher alle Dateien speichern. Fortfahren?"));
 
+        AddCategory("03 / PRAEVENTION");
         AddButton("Schutzkonfiguration", () =>
             Run("Get-MpPreference | Select-Object PUAProtection,MAPSReporting,CloudBlockLevel,EnableNetworkProtection,EnableControlledFolderAccess,SubmitSamplesConsent | Format-List"));
 
@@ -105,13 +139,16 @@ public sealed class SecurityForm : Form
                 true,
                 "Ueberwachten Ordnerzugriff aktivieren? Legitime Programme koennen dadurch blockiert werden."));
 
+        AddCategory("04 / SYSTEMINTEGRITAET");
         AddButton("Systemintegritaet", () =>
             Run("dism.exe /Online /Cleanup-Image /ScanHealth; if ($LASTEXITCODE -ne 0) { throw 'DISM fehlgeschlagen' }; sfc.exe /verifyonly; if ($LASTEXITCODE -ne 0) { throw 'SFC meldet einen Fehler oder Integritaetsprobleme' }",
                 true));
 
+        AddCategory("05 / DIAGNOSTIK");
         AddButton("Erkennungsverlauf", () =>
             Run("Get-MpThreatDetection | Select-Object ThreatID,InitialDetectionTime,ActionSuccess | Format-List"));
 
+        AddCategory("06 / WINDOWS");
         AddButton("Windows-Sicherheit", () =>
         {
             Process.Start(new ProcessStartInfo("windowsdefender:")
@@ -121,6 +158,7 @@ public sealed class SecurityForm : Form
             return Task.CompletedTask;
         });
 
+        AddCategory("07 / DOKUMENTATION");
         AddButton("Bericht speichern", SaveReport);
 
         output.Text =
@@ -129,13 +167,35 @@ public sealed class SecurityForm : Form
             "Ein negativer Virenscan garantiert kein schadsoftwarefreies System.\r\n";
     }
 
+    private void AddCategory(string name)
+    {
+        menu.Controls.Add(new Label
+        {
+            Text = name,
+            Width = 235,
+            Height = 35,
+            Font = new Font("Segoe UI", 10, FontStyle.Bold),
+            TextAlign = ContentAlignment.BottomLeft,
+            Margin = new Padding(5, 12, 5, 4)
+        });
+
+        menu.Controls.Add(new Panel
+        {
+            Width = 235,
+            Height = 1,
+            BackColor = SystemColors.ControlDark
+        });
+    }
+
     private void AddButton(string label, Func<Task> action)
     {
         var button = new Button
         {
             Text = label,
             Width = 235,
-            Height = 55,
+            Height = 42,
+            TextAlign = ContentAlignment.MiddleLeft,
+            Padding = new Padding(12, 0, 0, 0),
             Margin = new Padding(5)
         };
 
@@ -275,6 +335,9 @@ public sealed class SecurityForm : Form
         return Task.CompletedTask;
     }
 }
+
+
+
 
 
 
