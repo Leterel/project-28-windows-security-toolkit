@@ -29,6 +29,14 @@ public sealed class SecurityForm : Form
         Padding = new Padding(12)
     };
 
+    private DateTime clockStart;
+    private readonly StatusStrip statusBar = new StatusStrip();
+    private readonly ToolStripStatusLabel status = new ToolStripStatusLabel();
+    private readonly ToolStripStatusLabel elapsed = new ToolStripStatusLabel();
+    private readonly ToolStripProgressBar progress = new ToolStripProgressBar();
+    private readonly System.Windows.Forms.Timer clock =
+        new System.Windows.Forms.Timer();
+
     public SecurityForm()
     {
         Text = "Windows Security Toolkit - Portable";
@@ -42,6 +50,29 @@ public sealed class SecurityForm : Form
 
         Controls.Add(output);
         Controls.Add(menu);
+        statusBar.Items.Add(status);
+        statusBar.Items.Add(elapsed);
+        statusBar.Items.Add(progress);
+
+        status.Spring = true;
+        status.TextAlign = ContentAlignment.MiddleLeft;
+        status.Text = "Bereit";
+        elapsed.Text = "00:00:00";
+        progress.Minimum = 0;
+        progress.Maximum = 100;
+        progress.Width = 180;
+
+        
+
+        clock.Interval = 1000;
+        clock.Tick += (_, _) =>
+        {
+            elapsed.Text = (DateTime.Now - clockStart)
+                .ToString(@"hh\:mm\:ss");
+        };
+
+        Controls.Add(statusBar);
+
 
         AddButton("Sicherheitsstatus", () => Run(
             "Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,BehaviorMonitorEnabled,IsTamperProtected,DefenderSignaturesOutOfDate,AntivirusSignatureLastUpdated,QuickScanEndTime,FullScanEndTime | Format-List; Get-NetFirewallProfile | Format-Table Name,Enabled"));
@@ -157,55 +188,55 @@ public sealed class SecurityForm : Form
             return;
         }
 
-        string powershell = Path.Combine(
-            Environment.SystemDirectory,
-            "WindowsPowerShell", "v1.0", "powershell.exe");
+        DateTime started = DateTime.Now;
 
-        var start = new ProcessStartInfo(powershell)
-        {
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            CreateNoWindow = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = Encoding.UTF8
-        };
+        progress.Style = ProgressBarStyle.Marquee;
+        progress.MarqueeAnimationSpeed = 30;
 
-        string encoded = Convert.ToBase64String(
-            Encoding.Unicode.GetBytes(
-                "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); $ProgressPreference = 'SilentlyContinue'; $ErrorActionPreference = 'Stop'; try { " + command + " } catch { [Console]::Error.WriteLine($_.ToString()); exit 1 }"));
-
-        start.Arguments =
-            "-NoProfile -NonInteractive -EncodedCommand " + encoded;
+        status.Text = "Vorgang laeuft | ETA: unbekannt";
 
         output.AppendText(
-            $"\r\n[{DateTime.Now:HH:mm:ss}] Vorgang gestartet.\r\n");
+            "\r\n========================================\r\n" +
+            "Start: " + started.ToString("yyyy-MM-dd HH:mm:ss") +
+            "\r\n========================================\r\n");
 
-        using var process = new Process { StartInfo = start };
+        clockStart = DateTime.Now;
+        elapsed.Text = "00:00:00";
+        clock.Start();
 
-        process.OutputDataReceived += (_, e) => Append(e.Data);
-        process.ErrorDataReceived += (_, e) => Append(e.Data);
-
-        process.Start();
-        process.BeginOutputReadLine();
-        process.BeginErrorReadLine();
-
-        await Task.Run(() => process.WaitForExit());
-
-        output.AppendText(process.ExitCode == 0
-            ? "\r\nBefehl erfolgreich beendet. Scanergebnisse ggf. in Windows-Sicherheit pruefen.\r\n"
-            : $"\r\nFehlercode: {process.ExitCode}\r\n");
-    }
-
-    private void Append(string? line)
-    {
-        if (line == null || IsDisposed) return;
-
-        BeginInvoke(new Action(() =>
+        try
         {
-            if (!output.IsDisposed)
-                output.AppendText(line + Environment.NewLine);
-        }));
+            TaskResult result = await TaskEngine.RunAsync(command);
+
+            output.AppendText(TaskEngine.ToAscii(result.Output));
+
+            if (!string.IsNullOrWhiteSpace(result.Errors))
+                output.AppendText(
+                    "\r\nMeldungen:\r\n" +
+                    TaskEngine.ToAscii(result.Errors));
+
+            progress.Style = ProgressBarStyle.Blocks;
+            progress.Value = 100;
+
+            status.Text = result.Success
+                ? "Vorgang beendet | 100 %"
+                : "Vorgang mit Fehler beendet";
+
+            output.AppendText(
+                "\r\n========================================\r\n" +
+                "Start:    " + result.Started.ToString("HH:mm:ss") +
+                "\r\nEnde:     " + result.Finished.ToString("HH:mm:ss") +
+                "\r\nLaufzeit: " + result.Duration.ToString(@"hh\:mm\:ss") +
+                "\r\nExitcode: " + result.ExitCode +
+                "\r\nErgebnis: " +
+                (result.Success ? "Befehl abgeschlossen" : "Fehler") +
+                "\r\n========================================\r\n");
+        }
+        finally
+        {
+            clock.Stop();
+            progress.Style = ProgressBarStyle.Blocks;
+        }
     }
 
     private async Task ScanDrive()
@@ -244,5 +275,7 @@ public sealed class SecurityForm : Form
         return Task.CompletedTask;
     }
 }
+
+
 
 
