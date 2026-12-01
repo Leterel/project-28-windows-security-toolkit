@@ -168,7 +168,7 @@ public sealed partial class SecurityForm : Form
 
         output.Text =
             "Windows Security Toolkit - v0.5.0\r\n" +
-            "Bitte eine Funktion auswaehlen.\r\n" +
+            "Bitte eine Sicherheitsprüfung auswählen.\r\n" +
             "Ein negativer Virenscan garantiert kein schadsoftwarefreies System.\r\n";
     }
 
@@ -258,7 +258,7 @@ public sealed partial class SecurityForm : Form
         progress.Style = ProgressBarStyle.Marquee;
         progress.MarqueeAnimationSpeed = 30;
 
-        status.Text = "Vorgang laeuft | ETA: unbekannt";
+        status.Text = "Vorgang läuft";
 
         output.AppendText(
             "\r\n========================================\r\n" +
@@ -271,9 +271,19 @@ public sealed partial class SecurityForm : Form
 
         try
         {
-            TaskResult result = await TaskEngine.RunAsync(command);
+            TaskResult result = await TaskEngine.RunAsync(
+                command,
+                line =>
+                {
+                    if (IsDisposed || !IsHandleCreated)
+                        return;
 
-            output.AppendText(result.Output);
+                    BeginInvoke(new Action(() =>
+                    {
+                        if (!output.IsDisposed)
+                            output.AppendText(line + "\r\n");
+                    }));
+                });
 
             if (!string.IsNullOrWhiteSpace(result.Errors))
                 output.AppendText(
@@ -281,10 +291,10 @@ public sealed partial class SecurityForm : Form
                     result.Errors);
 
             progress.Style = ProgressBarStyle.Blocks;
-            progress.Value = 100;
+            progress.Value = result.Success ? 100 : 0;
 
             status.Text = result.Success
-                ? "Vorgang beendet | 100 %"
+                ? "Vorgang abgeschlossen"
                 : "Vorgang mit Fehler beendet";
 
             output.AppendText(
@@ -340,6 +350,7 @@ public sealed partial class SecurityForm : Form
         return Task.CompletedTask;
     }
 }
+
 
 
 

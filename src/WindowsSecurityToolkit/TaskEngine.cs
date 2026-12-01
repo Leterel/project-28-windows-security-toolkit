@@ -72,7 +72,25 @@ public static class TaskEngine
         }
     }
 
-    public static async Task<TaskResult> RunAsync(string command)
+    private static async Task<string> ReadOutputAsync(
+        StreamReader reader,
+        Action<string>? onOutput)
+    {
+        var buffer = new StringBuilder();
+
+        string? line;
+
+        while ((line = await reader.ReadLineAsync()
+            .ConfigureAwait(false)) != null)
+        {
+            buffer.AppendLine(line);
+            onOutput?.Invoke(line);
+        }
+
+        return buffer.ToString();
+    }
+
+    public static async Task<TaskResult> RunAsync(string command, Action<string>? onOutput = null)
     {
         var result = new TaskResult
         {
@@ -113,7 +131,7 @@ public static class TaskEngine
         {
             process.Start();
 
-            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stdout = ReadOutputAsync(process.StandardOutput, onOutput);
             var stderr = process.StandardError.ReadToEndAsync();
 
             await Task.WhenAll(stdout, stderr);
@@ -128,3 +146,4 @@ public static class TaskEngine
         return result;
     }
 }
+

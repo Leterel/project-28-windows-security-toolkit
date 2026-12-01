@@ -34,11 +34,10 @@ internal static class Terminal
         Console.WriteLine("Fortschritt: unbekannt | ETA: unbekannt");
         Console.WriteLine("========================================");
 
-        TaskResult result = await TaskEngine.RunAsync(command);
-
-        Console.WriteLine(ascii
-            ? TaskEngine.ToAscii(result.Output)
-            : result.Output);
+        TaskResult result = await TaskEngine.RunAsync(
+            command,
+            line => Console.WriteLine(
+                ascii ? TaskEngine.ToAscii(line) : line));
 
         if (!string.IsNullOrWhiteSpace(result.Errors))
             Console.Error.WriteLine(ascii
@@ -177,3 +176,4 @@ internal static class Terminal
         }
     }
 }
+
