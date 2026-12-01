@@ -10,15 +10,15 @@ using System.Text;
 
 namespace WindowsSecurityToolkit;
 
-public sealed class SecurityForm : Form
+public sealed partial class SecurityForm : Form
 {
     private readonly TextBox output = new()
     {
         Multiline = true,
         ReadOnly = true,
         ScrollBars = ScrollBars.Both,
-        BackColor = Color.FromArgb(18, 22, 26),
-        ForeColor = Color.FromArgb(210, 230, 215),
+        BackColor = Color.White,
+        ForeColor = Color.Black,
         WordWrap = false,
         Dock = DockStyle.Fill,
         Font = new Font("Consolas", 11)
@@ -44,13 +44,13 @@ public sealed class SecurityForm : Form
 
     public SecurityForm()
     {
-        Text = "Windows Security Toolkit - Portable";
+        Text = "Windows Security Toolkit 0.5.0 - Portable";
         Size = new Size(1100, 800);
-        MinimumSize = new Size(640, 480);
+        MinimumSize = Size.Empty;
         StartPosition = FormStartPosition.Manual;
         Bounds = Screen.PrimaryScreen.WorkingArea;
         AutoScaleMode = AutoScaleMode.Dpi;
-        WindowState = FormWindowState.Maximized;
+        WindowManager.Initialize(this);
         Font = new Font("Segoe UI", 11);
 
         var split = new SplitContainer
@@ -76,14 +76,17 @@ public sealed class SecurityForm : Form
 
         Shown += (_, _) =>
         {
-            split.Panel1MinSize = 280;
-            split.Panel2MinSize = 300;
-            split.SplitterDistance = Math.Min(360, split.Width - split.Panel2MinSize - split.SplitterWidth);
+            split.Panel1MinSize = 0;
+            split.Panel2MinSize = 0;
+            split.SplitterDistance = Math.Max(0, Math.Min(360, split.Width / 3));
         };
 
         statusBar.Items.Add(status);
         statusBar.Items.Add(elapsed);
         statusBar.Items.Add(progress);
+        status.Visible = false;
+        elapsed.Visible = false;
+        progress.Visible = false;
 
         status.Spring = true;
         status.TextAlign = ContentAlignment.MiddleLeft;
@@ -103,6 +106,7 @@ public sealed class SecurityForm : Form
         };
 
         Controls.Add(statusBar);
+        InitializeWorkspace(split);
 
 
         AddCategory("01 / SICHERHEIT");
@@ -160,9 +164,10 @@ public sealed class SecurityForm : Form
 
         AddCategory("07 / DOKUMENTATION");
         AddButton("Bericht speichern", SaveReport);
+        InitializeZoom();
 
         output.Text =
-            "Windows Security Toolkit - v0.2.0-alpha\r\n" +
+            "Windows Security Toolkit - v0.5.0\r\n" +
             "Bitte eine Funktion auswaehlen.\r\n" +
             "Ein negativer Virenscan garantiert kein schadsoftwarefreies System.\r\n";
     }
@@ -335,6 +340,9 @@ public sealed class SecurityForm : Form
         return Task.CompletedTask;
     }
 }
+
+
+
 
 
 
