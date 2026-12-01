@@ -33,8 +33,11 @@ public sealed class SecurityForm : Form
     {
         Text = "Windows Security Toolkit - Portable";
         Size = new Size(1100, 800);
-        MinimumSize = new Size(800, 600);
-        StartPosition = FormStartPosition.CenterScreen;
+        MinimumSize = new Size(640, 480);
+        StartPosition = FormStartPosition.Manual;
+        Bounds = Screen.PrimaryScreen.WorkingArea;
+        AutoScaleMode = AutoScaleMode.Dpi;
+        WindowState = FormWindowState.Maximized;
         Font = new Font("Segoe UI", 11);
 
         Controls.Add(output);
@@ -90,7 +93,7 @@ public sealed class SecurityForm : Form
         AddButton("Bericht speichern", SaveReport);
 
         output.Text =
-            "Windows Security Toolkit - v0.1.0-alpha\r\n" +
+            "Windows Security Toolkit - v0.2.0-alpha\r\n" +
             "Bitte eine Funktion auswaehlen.\r\n" +
             "Ein negativer Virenscan garantiert kein schadsoftwarefreies System.\r\n";
     }
@@ -163,12 +166,14 @@ public sealed class SecurityForm : Form
             UseShellExecute = false,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            CreateNoWindow = true
+            CreateNoWindow = true,
+            StandardOutputEncoding = Encoding.UTF8,
+            StandardErrorEncoding = Encoding.UTF8
         };
 
         string encoded = Convert.ToBase64String(
             Encoding.Unicode.GetBytes(
-                "$ErrorActionPreference = 'Stop'; " + command));
+                "[Console]::OutputEncoding = New-Object System.Text.UTF8Encoding($false); $ProgressPreference = 'SilentlyContinue'; $ErrorActionPreference = 'Stop'; try { " + command + " } catch { [Console]::Error.WriteLine($_.ToString()); exit 1 }"));
 
         start.Arguments =
             "-NoProfile -NonInteractive -EncodedCommand " + encoded;
@@ -239,4 +244,5 @@ public sealed class SecurityForm : Form
         return Task.CompletedTask;
     }
 }
+
 
