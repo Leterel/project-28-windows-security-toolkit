@@ -44,7 +44,7 @@ public sealed partial class SecurityForm : Form
 
     public SecurityForm()
     {
-        Text = "Windows Security Toolkit 0.5.0 - Portable";
+        Text = "Windows Security Toolkit 1.0.0 - Portable";
         Size = new Size(1100, 800);
         MinimumSize = Size.Empty;
         StartPosition = FormStartPosition.Manual;
@@ -110,6 +110,10 @@ public sealed partial class SecurityForm : Form
 
 
         AddCategory("01 / SICHERHEIT");
+
+        AddButton("Umfassende Sicherheitsprüfung", () =>
+            Run(SecurityAudit.Command, true,
+                "Der vollständige Scan kann mehrere Stunden dauern. Prüfung starten?"));
         AddButton("Sicherheitsstatus", () => Run(
             "Get-MpComputerStatus | Select-Object AntivirusEnabled,RealTimeProtectionEnabled,BehaviorMonitorEnabled,IsTamperProtected,DefenderSignaturesOutOfDate,AntivirusSignatureLastUpdated,QuickScanEndTime,FullScanEndTime | Format-List; Get-NetFirewallProfile | Format-Table Name,Enabled"));
 
@@ -167,7 +171,7 @@ public sealed partial class SecurityForm : Form
         InitializeZoom();
 
         output.Text =
-            "Windows Security Toolkit - v0.5.0\r\n" +
+            "Windows Security Toolkit - v1.0.0\r\n" +
             "Bitte eine Sicherheitsprüfung auswählen.\r\n" +
             "Ein negativer Virenscan garantiert kein schadsoftwarefreies System.\r\n";
     }
@@ -340,16 +344,39 @@ public sealed partial class SecurityForm : Form
     {
         using var dialog = new SaveFileDialog
         {
-            Filter = "Textdatei (*.txt)|*.txt",
+            Filter = "Textdatei (*.txt)|*.txt|JSON-Bericht (*.json)|*.json",
             FileName = $"SecurityReport-{DateTime.Now:yyyyMMdd-HHmmss}.txt"
         };
 
         if (dialog.ShowDialog() == DialogResult.OK)
-            File.WriteAllText(dialog.FileName, output.Text, Encoding.UTF8);
+            {
+                if (dialog.FilterIndex == 2)
+                {
+                    var serializer =
+                        new System.Web.Script.Serialization.JavaScriptSerializer();
+
+                    serializer.MaxJsonLength = int.MaxValue;
+
+                    string json = serializer.Serialize(new
+                    {
+                        toolkit = "Windows Security Toolkit",
+                        version = "1.0.0",
+                        created = DateTime.UtcNow.ToString("o"),
+                        report = output.Text
+                    });
+
+                    File.WriteAllText(dialog.FileName, json, Encoding.UTF8);
+                }
+                else
+                {
+                    File.WriteAllText(dialog.FileName, output.Text, Encoding.UTF8);
+                }
+            }
 
         return Task.CompletedTask;
     }
 }
+
 
 
 

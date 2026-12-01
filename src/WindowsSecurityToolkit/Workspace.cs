@@ -156,7 +156,7 @@ public sealed partial class SecurityForm
                         "  help\r\n" +
                         "  status\r\n" +
                         "  system-info\r\n" +
-                        "  scan quick\r\n" +
+                        "  scan max\r\n" + "  export json\r\n" + "  scan quick\r\n" +
                         "  scan full\r\n" +
                         "  update-signatures\r\n" +
                         "  integrity\r\n" +
@@ -181,6 +181,15 @@ public sealed partial class SecurityForm
                         "Select-Object Name,NumberOfCores,NumberOfLogicalProcessors | Format-List; " +
                         "Get-CimInstance Win32_ComputerSystem | " +
                         "Select-Object Manufacturer,Model,TotalPhysicalMemory | Format-List");
+                    break;
+
+                case "scan max":
+                    await Run(SecurityAudit.Command, true,
+                        "Umfassende Sicherheitsprüfung starten?");
+                    break;
+
+                case "export json":
+                    await SaveReport();
                     break;
 
                 case "scan quick":
@@ -230,5 +239,6 @@ public sealed partial class SecurityForm
         }
     }
 }
+
 
 

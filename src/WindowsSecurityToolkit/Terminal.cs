@@ -64,7 +64,7 @@ internal static class Terminal
             "--tui                 Terminal-Menü\n" +
             "--status              Sicherheitsstatus\n" +
             "--system-info         Systeminformationen\n" +
-            "--scan quick          Schnellscan\n" +
+            "--scan max            Umfassende Sicherheitsprüfung\n" + "--scan quick          Schnellscan\n" +
             "--scan full           Vollständiger Scan\n" +
             "--update-signatures   Signaturen aktualisieren\n" +
             "--ascii               ASCII-Fallback\n");
@@ -109,6 +109,9 @@ internal static class Terminal
                 if (args.Length != 2)
                     return 2;
 
+                if (args[1] == "max")
+                    return await Execute(SecurityAudit.Command, ascii);
+
                 if (args[1] == "quick")
                     return await Execute(
                         "Start-MpScan -ScanType QuickScan", ascii);
@@ -141,7 +144,7 @@ internal static class Terminal
                     Console.WriteLine("3  Schnellscan");
                     Console.WriteLine("4  Vollständiger Scan");
                     Console.WriteLine("5  Signaturen aktualisieren");
-                    Console.WriteLine("0  Beenden");
+                    Console.WriteLine("6  Umfassende Sicherheitsprüfung"); Console.WriteLine("0  Beenden");
                     Console.Write("Auswahl: ");
 
                     switch (Console.ReadLine())
@@ -161,6 +164,10 @@ internal static class Terminal
                         case "5":
                             await RunAsync(new[] { "--update-signatures" });
                             break;
+                        case "6":
+                            await RunAsync(new[] { "--scan", "max" });
+                            break;
+
                         case "0":
                         case null:
                             return 0;
@@ -176,4 +183,5 @@ internal static class Terminal
         }
     }
 }
+
 
