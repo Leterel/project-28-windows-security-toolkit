@@ -44,7 +44,7 @@ public sealed partial class SecurityForm : Form
 
     public SecurityForm()
     {
-        Text = "Windows Security Toolkit 1.0.0 - Portable";
+        Text = "Windows Security Toolkit 1.0.1 - Portable";
         Size = new Size(1100, 800);
         MinimumSize = Size.Empty;
         StartPosition = FormStartPosition.Manual;
@@ -186,7 +186,7 @@ public sealed partial class SecurityForm : Form
         InitializeZoom();
 
         output.Text =
-            "Windows Security Toolkit - v1.0.0\r\n" +
+            "Windows Security Toolkit - v1.0.1\r\n" +
             "Bitte eine Sicherheitsprüfung auswählen.\r\n" +
             "Ein negativer Virenscan garantiert kein schadsoftwarefreies System.\r\n";
     }
@@ -375,7 +375,7 @@ public sealed partial class SecurityForm : Form
                     string json = serializer.Serialize(new
                     {
                         toolkit = "Windows Security Toolkit",
-                        version = "1.0.0",
+                        version = "1.0.1",
                         created = DateTime.UtcNow.ToString("o"),
                         report = output.Text
                     });
@@ -391,16 +391,3 @@ public sealed partial class SecurityForm : Form
         return Task.CompletedTask;
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-

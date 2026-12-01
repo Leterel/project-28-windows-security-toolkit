@@ -1,3 +1,11 @@
+## v1.0.1 - 2026-12-01
+
+- Native Windows 11 Snap Layout compatibility.
+- Improved viewport zoom and window resizing.
+- Persistent integrated command bar.
+- Job pause, resume, cancellation and restart remain deferred.
+- Actual Defender scan progress and ETA remain unavailable.
+
 # Changelog
 
 ## 1.0.0
