@@ -268,12 +268,12 @@ public sealed class SecurityForm : Form
         {
             TaskResult result = await TaskEngine.RunAsync(command);
 
-            output.AppendText(TaskEngine.ToAscii(result.Output));
+            output.AppendText(result.Output);
 
             if (!string.IsNullOrWhiteSpace(result.Errors))
                 output.AppendText(
                     "\r\nMeldungen:\r\n" +
-                    TaskEngine.ToAscii(result.Errors));
+                    result.Errors);
 
             progress.Style = ProgressBarStyle.Blocks;
             progress.Value = 100;
@@ -335,6 +335,7 @@ public sealed class SecurityForm : Form
         return Task.CompletedTask;
     }
 }
+
 
 
 
