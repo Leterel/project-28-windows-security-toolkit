@@ -18,7 +18,7 @@ public sealed partial class SecurityForm
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
-            RowCount = 3,
+            RowCount = 2,
             Margin = Padding.Empty,
             Padding = Padding.Empty
         };
@@ -32,8 +32,7 @@ public sealed partial class SecurityForm
         workspace.RowStyles.Add(
             new RowStyle(SizeType.Percent, 100));
 
-        workspace.RowStyles.Add(
-            new RowStyle(SizeType.Absolute, 38));
+
 
         liveStatus.Dock = DockStyle.Fill;
         liveStatus.Font = new Font("Consolas", 11);
@@ -97,7 +96,11 @@ public sealed partial class SecurityForm
 
         InitializeDashboard(workspace);
         workspace.Controls.Add(output, 0, 1);
-        workspace.Controls.Add(commandBar, 0, 2);
+        commandBar.Dock = DockStyle.Bottom;
+        commandBar.Height = 38;
+        Controls.Add(commandBar);
+        commandBar.BringToFront();
+        statusBar.BringToFront();
 
         split.Panel2.Controls.Add(workspace);
 

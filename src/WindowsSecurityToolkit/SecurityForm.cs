@@ -62,7 +62,22 @@ public sealed partial class SecurityForm : Form
 
         split.Panel1.Controls.Add(menu);
         split.Panel2.Controls.Add(output);
-        Controls.Add(split);
+        zoomViewport = new Panel
+        {
+            Dock = DockStyle.Fill,
+            AutoScroll = true,
+            BackColor = Color.White
+        };
+
+        zoomSurface = split;
+        split.Dock = DockStyle.None;
+        split.Location = Point.Empty;
+
+        zoomViewport.Controls.Add(split);
+        Controls.Add(zoomViewport);
+
+        zoomViewport.SizeChanged += (_, _) =>
+            UpdateZoomSurface();
 
         menu.SizeChanged += (_, _) =>
         {

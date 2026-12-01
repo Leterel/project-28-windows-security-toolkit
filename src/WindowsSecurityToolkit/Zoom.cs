@@ -90,7 +90,7 @@ public sealed partial class SecurityForm
         statusBar.Items.Add(plus);
         statusBar.Items.Add(reset);
 
-        CaptureZoomControls(this);
+        CaptureZoomControls(zoomSurface);
 
         FormClosed += (_, _) =>
         {
@@ -213,6 +213,75 @@ public sealed partial class SecurityForm
             ScaleValue(value.Bottom, factor));
     }
 
+    private Panel zoomViewport = null!;
+    private SplitContainer zoomSurface = null!;
+
+    private bool surfaceUpdating;
+
+    private void UpdateZoomSurface()
+    {
+        if (surfaceUpdating ||
+            zoomViewport == null ||
+            zoomSurface == null ||
+            zoomViewport.IsDisposed)
+            return;
+
+        surfaceUpdating = true;
+
+        try
+        {
+            float factor = zoomPercent / 100f;
+
+            int width = Math.Max(1,
+                Math.Max(zoomViewport.ClientSize.Width, ScaleValue(zoomViewport.ClientSize.Width, factor)));
+
+            int height = Math.Max(1,
+                Math.Max(zoomViewport.ClientSize.Height, ScaleValue(zoomViewport.ClientSize.Height, factor)));
+
+            zoomViewport.SuspendLayout();
+            zoomSurface.SuspendLayout();
+
+            try
+            {
+                zoomViewport.AutoScrollPosition = Point.Empty;
+
+                zoomSurface.Panel1MinSize = 0;
+                zoomSurface.Panel2MinSize = 0;
+
+                zoomSurface.SplitterWidth =
+                    6;
+
+                zoomSurface.Size = new Size(
+                    Math.Max(width, zoomSurface.SplitterWidth + 2),
+                    height);
+
+                zoomSurface.Location = Point.Empty;
+
+                int distance = ScaleValue(
+                    Math.Min(360, zoomViewport.Width / 3),
+                    factor);
+
+                zoomSurface.SplitterDistance = Math.Max(
+                    0,
+                    Math.Min(distance,
+                        zoomSurface.Width -
+                        zoomSurface.SplitterWidth));
+
+                zoomViewport.AutoScrollMinSize =
+                    zoomSurface.Size;
+            }
+            finally
+            {
+                zoomSurface.ResumeLayout(true);
+                zoomViewport.ResumeLayout(true);
+            }
+        }
+        finally
+        {
+            surfaceUpdating = false;
+        }
+    }
+
     private void ChangeZoom(int requested)
     {
         if (!zoomInitialized || zoomUpdating)
@@ -230,49 +299,58 @@ public sealed partial class SecurityForm
 
         zoomUpdating = true;
 
-        Rectangle originalBounds = Bounds;
-        AutoScaleMode originalScaleMode = AutoScaleMode;
-
-        float factor = next / 100f;
-
-        SuspendLayout();
+        var suspended = new List<Control>();
 
         try
         {
-            AutoScaleMode = AutoScaleMode.None;
+            foreach (var item in zoomFonts)
+            {
+                if (item.Key.IsDisposed)
+                    continue;
+
+                item.Key.SuspendLayout();
+                suspended.Add(item.Key);
+            }
+
+            float factor = next / 100f;
 
             foreach (var item in zoomFonts)
             {
                 Control control = item.Key;
 
-                if (control.IsDisposed || control == this)
+                if (control.IsDisposed ||
+                    control == this ||
+                    control == zoomViewport ||
+                    control == statusBar)
                     continue;
 
                 Font baseline = item.Value;
 
-                float fontSize = Math.Max(
-                    1f,
-                    Math.Min(
-                        1200f,
-                        baseline.Size * factor));
-
                 Font newFont = new Font(
                     baseline.FontFamily,
-                    fontSize,
+                    Math.Max(1f,
+                        Math.Min(1200f,
+                            baseline.Size * factor)),
                     baseline.Style,
                     baseline.Unit);
 
                 Font previous;
-
                 activeZoomFonts.TryGetValue(
-                    control,
-                    out previous);
+                    control, out previous);
 
                 control.Font = newFont;
                 activeZoomFonts[control] = newFont;
 
                 if (previous != null)
                     previous.Dispose();
+
+                if (control is TableLayoutPanel dashboard &&
+                    dashboard.ColumnCount == 4 &&
+                    dashboard.RowCount == 1)
+                {
+                    dashboard.MinimumSize = new Size(
+                        ScaleValue(960, factor), 0);
+                }
 
                 control.Margin = ScalePadding(
                     zoomMargins[control], factor);
@@ -282,8 +360,7 @@ public sealed partial class SecurityForm
 
                 if (control.Parent == menu)
                 {
-                    control.Height = Math.Max(
-                        1,
+                    control.Height = Math.Max(1,
                         ScaleValue(
                             zoomSizes[control].Height,
                             factor));
@@ -292,35 +369,36 @@ public sealed partial class SecurityForm
 
             foreach (var item in zoomRows)
             {
-                item.Key.Height = Math.Max(
-                    1,
-                    Math.Min(
-                        30000,
+                item.Key.Height = Math.Max(1,
+                    Math.Min(30000,
                         item.Value * factor));
             }
 
             foreach (var item in zoomColumns)
             {
-                item.Key.Width = Math.Max(
-                    1,
-                    Math.Min(
-                        30000,
+                item.Key.Width = Math.Max(1,
+                    Math.Min(30000,
                         item.Value * factor));
             }
 
             zoomPercent = next;
             zoomInput.Text = next.ToString();
+
+            UpdateZoomSurface();
         }
         finally
         {
-            AutoScaleMode = originalScaleMode;
+            try
+            {
+                for (int i = suspended.Count - 1; i >= 0; i--)
+                    suspended[i].ResumeLayout(true);
 
-            ResumeLayout(true);
-
-            if (WindowState == FormWindowState.Normal)
-                Bounds = originalBounds;
-
-            zoomUpdating = false;
+                Invalidate(true);
+            }
+            finally
+            {
+                zoomUpdating = false;
+            }
         }
     }
 }
