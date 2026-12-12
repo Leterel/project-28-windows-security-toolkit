@@ -61,3 +61,13 @@ Administrator privileges are required for several checks.
 ## License
 
 MIT
+
+## Dokumentationsabgleich (12.12.2026)
+
+**Repository-Zweck:** Projekt 28 · Windows Security Toolkit — Portables Open-Source-Werkzeugpaket für Windows 11, Systemsicherheit, IT-Hilfe und Systemwartung.
+
+**Erfasste Sprachen:** PowerShell, C#. Der Dateibaum enthält 21 Dateien. Dies ist eine Bestandsaufnahme, kein Build- oder Laufzeitnachweis.
+
+**Plattformen:** Die oben dokumentierten Ziele und Einschränkungen bleiben maßgeblich; keine pauschale Flutter-Migration oder zusätzliche Plattformfreigabe.
+
+**Website/Hosting:** Keine Homepage in den Repository-Metadaten eingetragen; bestehende Hosting-Angaben oben bleiben maßgeblich.
